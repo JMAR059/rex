@@ -124,12 +124,14 @@ extern "C" bool bridge_addTable(char *name, char *contents) {
     Table *tb = new Table(name);
     std::string errbuf = tb->addFromCSVString(contents);
     if (errbuf.size() != 0) {
+        get_local_stream().str("");
         std::cout << errbuf << std::endl;
         return false;
     }
     if (GLOBAL_engine->tables.contains(tb->name)) {
         delete GLOBAL_engine->tables[tb->name];
     }
+    std::cout << "Added table: " << name << std::endl;
     GLOBAL_engine->tables[tb->name] = tb;
     return true;
 }

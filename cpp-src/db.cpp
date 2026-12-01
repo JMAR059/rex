@@ -54,7 +54,11 @@ static std::string getSingleCell(const std::string &line, size_t &at, char delim
     std::string cell = "";
     if (at >= line.size()) return cell;
     while (line[at] != delim) {
-        if (line[at] == '"') {
+        if (line[at] == '\\') {
+            at++;
+            if (at >= line.size()) return cell;
+            cell += line[at++];
+        } else if (line[at] == '"') {
             at++;
             if (at >= line.size()) return cell;
             while (line[at] != '"') {

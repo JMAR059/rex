@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
 const operations = [
-  { name: 'Project', syntax: 'project_ {attrs} Relation' },
-  { name: 'Natural Join', syntax: 'Relation1 * Relation2' },
-  { name: 'Intersect', syntax: 'Relation1 ^ Relation2' },
-  { name: 'Set subtraction', syntax: 'Relation1 - Relation2' },
-  { name: 'Select', syntax: 'select_ {attrs} Relation' },
-  { name: 'Cartesian Product', syntax: 'Relation1 X Relation2' },
   { name: 'Project All Attrs', syntax: 'Relation' },
+  { name: 'Select', syntax: 'select_{attrs} Relation' },
+  { name: 'Project', syntax: 'project_{attrs} Relation' },
+  { name: 'Natural Join', syntax: 'Relation1 join Relation2' },
+  { name: 'Theta Join', syntax: 'Relation1 join_{attrs} Relation2' },
+  { name: 'Cartesian Product', syntax: 'Relation1 product Relation2' },
+  //NYI { name: 'Set subtraction', syntax: 'Relation1 - Relation2' },
 ];
 
 const pages = [
@@ -63,18 +63,22 @@ CS1100    CS1              4
 MATH1100  CALC 1           4
 CS1200    DATA STRUCTURES  4`}
               </pre>
-              <h3 className="mb-2 font-bold">Query: Courses X CS_Students</h3>
+              <h3 className="mb-2 font-bold">Query: Courses ⨯ CSStudents</h3>
               <pre className="overflow-x-auto border-2 border-[#3A2814] bg-[#F7E8AA] p-3 text-sm">
-{`CourseID  Courses.Name     Credits  StudentID  CS_Students.Name  Age  Enrolled
-CS1100    CS1              4        CS001      Alice             20   CS1, DS
-CS1100    CS1              4        CS002      Charlie           19   CS1, Calc, DS
-CS1100    CS1              4        CS003      Eve               21   DS
-MATH1100  CALC 1           4        CS001      Alice             20   CS1, DS
-MATH1100  CALC 1           4        CS002      Charlie           19   CS1, Calc, DS
-MATH1100  CALC 1           4        CS003      Eve               21   DS
-CS1200    DATA STRUCTURES  4        CS001      Alice             20   CS1, DS
-CS1200    DATA STRUCTURES  4        CS002      Charlie           19   CS1, Calc, DS
-CS1200    DATA STRUCTURES  4        CS003      Eve               21   DS`}
+{`
++----------+-----------------+---------+-----------+-----------------+-----+---------------+
+| CourseID | Courses.Name    | Credits | StudentID | CSStudents.Name | Age | Enrolled      |
++----------+-----------------+---------+-----------+-----------------+-----+---------------+
+| CS1100   | CS1             | 4       | CS001     | Alice           | 20  | CS1, DS       |
+| CS1100   | CS1             | 4       | CS002     | Charlie         | 19  | CS1, Calc, DS |
+| CS1100   | CS1             | 4       | CS003     | Eve             | 21  | DS            |
+| MATH1100 | CALC 1          | 4       | CS001     | Alice           | 20  | CS1, DS       |
+| MATH1100 | CALC 1          | 4       | CS002     | Charlie         | 19  | CS1, Calc, DS |
+| MATH1100 | CALC 1          | 4       | CS003     | Eve             | 21  | DS            |
+| CS1200   | DATA STRUCTURES | 4       | CS001     | Alice           | 20  | CS1, DS       |
+| CS1200   | DATA STRUCTURES | 4       | CS002     | Charlie         | 19  | CS1, Calc, DS |
+| CS1200   | DATA STRUCTURES | 4       | CS003     | Eve             | 21  | DS            |
++----------+-----------------+---------+-----------+-----------------+-----+---------------+`}
               </pre>
             </section>
           )}

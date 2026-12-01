@@ -28,7 +28,7 @@ bool Engine::eval_binop_expr(Table *target, Record &val, BinopNode *node) {
             val = Record(val == other);
             return true;
         case BinopType::NotEq:
-            val = Record(val == other);
+            val = Record(val != other);
             return true;
 
         case BinopType::GreaterThan:
@@ -93,7 +93,11 @@ bool Engine::eval_expr(Table *target, Record &val, ASTNode *node) {
                 return true;
             }
         }
-        error("No field in the table called \"" + str + "\"");
+        std::string ret = "No field in the table called \"" + str + "\"\nFields:";
+        for (const auto &c : target->columns) {
+            ret += " " + c.name;
+        }
+        error(ret);
         return false;
     }
     error("Not an expr: " + std::to_string((int) node->type));
@@ -328,15 +332,103 @@ bool Engine::run_nat_join(NatJoinTableNode *node) {
 }
 
 bool Engine::run_theta_join(ThetaJoinTableNode *node) {
-    error("ThetaJoin isn't supported yet, sorry!");
-    (void) node;
-    return false;
+    // TODO: Repeated code
+    // Left
+    ERR(run_node(node->lhs.get()));
+    Table *lhs = anon;
+    if (lhs == NULL) {
+        return error("Got NULL lhs table for product! This should never happen!");
+    }
+    // Right
+    ERR(run_node(node->rhs.get()));
+    Table *rhs = anon;
+    if (rhs == NULL) {
+        return error("Got NULL rhs table for product! This should never happen!");
+    }
+
+    // Add the columns
+    std::vector<std::string> names = {};
+    for (auto &col : lhs->columns) { names.push_back(col.name); };
+    size_t names_s = names.size();
+    for (auto &col : rhs->columns) {
+        bool added = false;
+        for (size_t i = 0; i < names_s; i++) {
+            // Rename
+            if (names[i] == col.name) {
+                // New column
+                if (rhs->name != "") {
+                    names.push_back(rhs->name + "." + col.name);
+                } else {
+                    names.push_back(col.name + "2");
+                }
+                // Old column
+                if (lhs->name != "") {
+                    names[i] = lhs->name + "." + col.name;
+                } else {
+                    names[i] = col.name + "1";
+                }
+                added = true;
+                break;
+            }
+        }
+        if (!added) names.push_back(col.name);
+    }
+    Table *tb = new Table("");
+    for (auto &name : names) {
+        tb->addCol(name);
+    }
+    anon = tb;
+
+    Record invalid = Record(false);
+    size_t lhs_size = lhs->columns[0].records.size();
+    size_t rhs_size = rhs->columns[0].records.size();
+    for (size_t i = 0; i < lhs_size; i++) {
+        std::vector<Record> row = {};
+        for (auto &col : lhs->columns) {
+            row.push_back(col.records[i]);
+        }
+        size_t ors = row.size();
+        for (size_t ii = 0; ii < rhs_size; ii++) {
+            for (auto &col : rhs->columns) {
+                row.push_back(col.records[ii]);
+            }
+            // TODO: Nearly everything above this line is from the product node code
+            this->tb_index = tb->columns[0].records.size();
+            tb->addRow(row);
+            Record other(false);
+            if (!eval_expr(tb, other, node->criterion.get())) {
+                anon = NULL;
+                delete(tb);
+                free_anon(rhs);
+                free_anon(lhs);
+                return false;
+            }
+            if (!other.getBooleanValue()) {
+                for (auto &delcol : tb->columns) {
+                    delcol.records.pop_back();
+                }
+            }
+            row.resize(ors, invalid);
+        }
+    }
+
+
+    // Return
+    anon = NULL;
+    free_anon(rhs);
+    free_anon(lhs);
+    anon = tb;
+    return true;
 }
 
 bool Engine::run_lit(BaseLitExprNode *node) {
     // Get the table
     if (!tables.contains(node->str)) {
-        error("No table named \"" + node->str + "\"");
+        std::string ret = "No table named \"" + node->str + "\"\nTables:";
+        for (auto &[n, _] : tables) {
+            ret += " " + n;
+        }
+        error(ret);
         return false;
     }
     anon = tables[node->str];

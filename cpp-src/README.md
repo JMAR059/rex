@@ -7,8 +7,10 @@ This is the C++ backend
 - Selection: `select_{Name="Kate"} Test`
 - Projection: `project_{Name+" "+LastName->FullName,2026-Year->Year} Test`
 - Product: `R1 product R2`
-- Join: `R1 join R2`
-- Combinations: `project_{Name+" "+LastName->FullName,2026-Year->Year} select_{Name="Kate"} Test`
+- Join: `R1 join R2`, `R1 join_{R1.bar == R2.bar & price < 2} R2`
+- Combinations:
+  - `project_{Name+" "+LastName->FullName,2026-Year->Year} select_{Name="Kate"} Test`
+  - `project_{R1.bar->name,beer,price,addr} (R1 join_{R1.bar == R2.bar & price < 2} R2)`
 
 ## Build modes
 

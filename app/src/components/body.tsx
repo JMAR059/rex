@@ -24,12 +24,13 @@ const symbolKeys: { symbol: string; label: string }[] = [
   { symbol: 'σ', label: 'select' },
   { symbol: 'π', label: 'project' },
   { symbol: 'ρ', label: 'rename' },
-  { symbol: 'δ', label: 'duplicate elimination' },
+  // I've never seen this symbol before, not currently implemented
+  //{ symbol: 'δ', label: 'duplicate elimination' },
   { symbol: '⨯', label: 'cartesian product' },
-  { symbol: '-', label: 'difference' },
-  { symbol: '∪', label: 'union' },
-  { symbol: '∩', label: 'intersection' },
-  { symbol: '⨝', label: 'natural join' },
+  //NYI: { symbol: '-', label: 'difference' },
+  //NYI: { symbol: '∪', label: 'union' },
+  //NYI: { symbol: '∩', label: 'intersection' },
+  { symbol: '⨝', label: 'join' },
   { symbol: '≤', label: 'less or equal' },
   { symbol: '≥', label: 'greater or equal' },
   { symbol: '≠', label: 'not equal' },
@@ -172,17 +173,20 @@ interface TableData {
 }
 
 function tableToCSV(table: TableData): string {
-    const ret = table.columns.map(s => s.replaceAll(',','\\,')).join(',')+'\n'
+    const ret = table.columns.map(s => s.replaceAll('\\','\\\\').replaceAll(',','\\,')).join(',')+'\n'
         + table.rows.map(
-            r => table.columns.map(c => r[c].toString().replaceAll(',', '\\,')).join(',')
+            r => table.columns.map(c => r[c].toString().replaceAll('\\','\\\\').replaceAll(',', '\\,')).join(',')
         ).join('\n');
     return ret;
 }
 
 async function executeQuery(tables: TableData[], queries: string[]): Promise<{result: string, error: boolean}> {
-  //bridge_clearTables();
+  //console.log(tables);
   for (const i in tables) {
-    bridge_addTable(tables[i].name, tableToCSV(tables[i]));
+    if (!bridge_addTable(tables[i].name.replaceAll(' ', ''), tableToCSV(tables[i]))) {
+        console.error(`Error adding ${tables[i].name}: ${bridge_get_result()}`);
+        console.log(tableToCSV(tables[i]));
+    }
   }
   const ret = bridge_run_query(queries[0]);
   if (ret == 0) {
@@ -536,6 +540,7 @@ const Body: React.FC<BodyProps> = ({ replaceResult, addToHistory, showSymbols, s
   const handleExecuteQuery = async () => {
     const queries = query.split('\n').filter((q: string) => q.trim() !== '');
     const tables = getSelectedTablesData();
+    setCurrentResult("...");
     const resp = await executeQuery(tables, queries);
     const queryStr = queries.join('\n');
 

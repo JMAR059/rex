@@ -84,13 +84,13 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
     fail_index = 0;
     std::string next = stream.peek();
     while (next != "") {
-        if (isalpha(next)) {
+        if (isalpha(next) || next == ".") {
             // Literal/keyword
             Token nexttok(stream, TokenType::Literal);
             do {
                 nexttok.data += stream.eat();
                 next = stream.peek();
-            } while (isalphanum(next));
+            } while (isalphanum(next) || next == ".");
             nexttok.finish(stream);
 
             // Check if it's a keyword
@@ -99,7 +99,7 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
             if (nexttok.data == "product") nexttok.tt = TokenType::Product;
             if (nexttok.data == "join") nexttok.tt = TokenType::Join;
             ret.push_back(nexttok);
-        } else if (isnum(next) || next == ".") {
+        } else if (isnum(next)) {
             // This intentionally doesn't handle negatives!
             // They are easier to handle in parsing
             // Negative numbers aren't real anyway
@@ -225,6 +225,9 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
             nexttok.finish(stream);
             ret.push_back(nexttok);
         }
+        SINGLE_CHAR_LEX("≤", TokenType::LessEq)
+        SINGLE_CHAR_LEX("≥", TokenType::GreaterEq)
+        SINGLE_CHAR_LEX("≠", TokenType::NotEq)
         SINGLE_CHAR_LEX(",", TokenType::Comma)
         SINGLE_CHAR_LEX("(", TokenType::LParan)
         SINGLE_CHAR_LEX(")", TokenType::RParan)
@@ -241,11 +244,13 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
         SINGLE_CHAR_LEX("σ", TokenType::Selection)
         SINGLE_CHAR_LEX("π", TokenType::Projection)
         SINGLE_CHAR_LEX("Χ", TokenType::Product)
+        SINGLE_CHAR_LEX("⨯", TokenType::Product)
         SINGLE_CHAR_LEX("⋈", TokenType::Join)
+        SINGLE_CHAR_LEX("⨝", TokenType::Join)
         // TODO: Keywords for all of these
-        SINGLE_CHAR_LEX("ρ", TokenType::Rename)
-        SINGLE_CHAR_LEX("∪", TokenType::Union)
-        SINGLE_CHAR_LEX("∩", TokenType::Intersect)
+        //SINGLE_CHAR_LEX("ρ", TokenType::Rename)
+        //SINGLE_CHAR_LEX("∪", TokenType::Union)
+        //SINGLE_CHAR_LEX("∩", TokenType::Intersect)
         else if (iswhitespace(next)) {
             // Skip whitespace
             stream.eat();
