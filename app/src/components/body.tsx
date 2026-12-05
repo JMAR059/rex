@@ -5,13 +5,24 @@ import HistoryModal from './historyModal';
 import createModule from "../wasm/rex.js";
 import wasmUrl from "../wasm/rex.wasm?url";
 
-const wasm = await createModule({
-  locateFile: (p: string) => (p.endsWith(".wasm") ? wasmUrl : p),
-});
-const bridge_run_query = wasm.cwrap("bridge_run_query", "number", ["string"]);
-//const bridge_clearTables = wasm.cwrap("bridge_clearTables", null, []);
-const bridge_addTable = wasm.cwrap("bridge_addTable", "number", ["string", "string"]);
-const bridge_get_result = wasm.cwrap("bridge_get_result", "string", []);
+let wasm = null;
+async function loadWasm() {
+    if (wasm === null) {
+        const wasmm = await createModule({
+          locateFile: (p: string) => (p.endsWith(".wasm") ? wasmUrl : p),
+        });
+        const bridge_run_query = wasmm.cwrap("bridge_run_query", "number", ["string"]);
+        const bridge_addTable = wasmm.cwrap("bridge_addTable", "number", ["string", "string"]);
+        const bridge_get_result = wasmm.cwrap("bridge_get_result", "string", []);
+        wasm = {
+            "bridge_run_query": bridge_run_query,
+            "bridge_addTable": bridge_addTable,
+            "bridge_get_result": bridge_get_result
+        }
+    }
+    return wasm;
+}
+
 import Wiki from './wiki';
 
 const retroBtn =
@@ -181,18 +192,18 @@ function tableToCSV(table: TableData): string {
 }
 
 async function executeQuery(tables: TableData[], queries: string[]): Promise<{result: string, error: boolean}> {
-  //console.log(tables);
+  await loadWasm();
   for (const i in tables) {
-    if (!bridge_addTable(tables[i].name.replaceAll(' ', ''), tableToCSV(tables[i]))) {
-        console.error(`Error adding ${tables[i].name}: ${bridge_get_result()}`);
+    if (!wasm.bridge_addTable(tables[i].name.replaceAll(' ', ''), tableToCSV(tables[i]))) {
+        console.error(`Error adding ${tables[i].name}: ${wasm.bridge_get_result()}`);
         console.log(tableToCSV(tables[i]));
     }
   }
-  const ret = bridge_run_query(queries[0]);
+  const ret = wasm.bridge_run_query(queries[0]);
   if (ret == 0) {
-    return {"result": bridge_get_result(), "error": true};
+    return {"result": wasm.bridge_get_result(), "error": true};
   }
-  return {"result": bridge_get_result(), "error": false};
+  return {"result": wasm.bridge_get_result(), "error": false};
 }
 
 
