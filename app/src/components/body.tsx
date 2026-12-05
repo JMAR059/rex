@@ -2,17 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import Sidebar from './sidebar';
 import TableEditorModal from './tableEditorModal';
 import HistoryModal from './historyModal';
-import createModule from "../wasm/rex.js";
-import wasmUrl from "../wasm/rex.wasm?url";
+import Wiki from './wiki';
 
-const wasm = await createModule({
-  locateFile: (p: string) => (p.endsWith(".wasm") ? wasmUrl : p),
-});
+import Module from "../wasm/rex.js";
+
+const wasm = await Module();
 const bridge_run_query = wasm.cwrap("bridge_run_query", "number", ["string"]);
-//const bridge_clearTables = wasm.cwrap("bridge_clearTables", null, []);
 const bridge_addTable = wasm.cwrap("bridge_addTable", "number", ["string", "string"]);
 const bridge_get_result = wasm.cwrap("bridge_get_result", "string", []);
-import Wiki from './wiki';
 
 const retroBtn =
   "min-h-[52px] px-6 py-2 rounded-theme border-[length:var(--border-w)] border-ink " +
